@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KURA Football Quiz</title>
+<style>
+:root{--bg:#07140f;--panel:#10251b;--panel2:#173426;--green:#32d583;--gold:#ffd166;--text:#f4fff8;--muted:#a9c4b4;--red:#ff7474}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#173b2a,#07140f 55%);color:var(--text);font:16px system-ui,Arial,sans-serif;min-height:100vh}
+main{max-width:760px;margin:auto;padding:22px 16px 48px}.brand{text-align:center;margin:12px 0 22px}.ball{font-size:42px}.brand h1{font-size:clamp(2.5rem,10vw,4.3rem);letter-spacing:5px;margin:0;color:var(--green);line-height:1}.brand p{color:var(--muted);margin:9px 0}
+.card{background:rgba(16,37,27,.96);border:1px solid #28543d;border-radius:20px;padding:20px;margin:14px 0;box-shadow:0 14px 35px #0005}
+h2{margin:0 0 14px;font-size:1.25rem}.muted{color:var(--muted)}label{display:block;font-weight:650;margin:12px 0 6px}
+input,select{width:100%;padding:13px;border-radius:11px;border:1px solid #426b53;background:#081a11;color:white;font-size:16px}
+button{border:0;border-radius:12px;padding:14px 16px;font-size:16px;font-weight:750;cursor:pointer}
+.primary{background:var(--green);color:#062013;width:100%;margin-top:16px}.option{display:block;width:100%;text-align:left;margin:10px 0;background:#193b2a;color:white;border:1px solid #356449}.option:active{transform:scale(.99)}.option:disabled{cursor:default;opacity:1}.correct{background:#145d39!important;border-color:var(--green)!important}.wrong{background:#632d31!important;border-color:var(--red)!important}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}.pill{background:#1c4731;border-radius:30px;padding:7px 12px;color:#d9ffea;font-size:13px}
+.hidden{display:none!important}.scoreline{display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid #294c38}.scoreline:last-child{border:0}.winner{font-size:1.7rem;color:var(--gold);text-align:center;margin:10px}.small{font-size:13px;color:var(--muted)}footer{text-align:center;color:var(--muted);font-size:12px;margin-top:28px}
+</style>
+</head>
+<body><main>
+<header class="brand"><div class="ball">⚽</div><h1>KURA</h1><p>THE ULTIMATE FOOTBALL QUIZ</p></header>
+<section id="setup" class="card">
+<h2>🏆 Set up your match</h2>
+<label for="players">Number of players</label><select id="players"><option>1</option><option>2</option><option>3</option><option>4</option></select>
+<div id="names"></div>
+<label for="count">Total questions in match</label><select id="count"><option>5</option><option>10</option><option>15</option><option>20</option><option>25</option><option selected>30</option></select>
+<label for="category">Question category</label><select id="category"><option value="Mixed">Mixed</option><option>Premier League</option><option>Champions League</option><option>World Cup</option><option>Players</option><option>Clubs</option><option>International Football</option></select>
+<p class="small">Each correct answer earns 1 point. Players take turns on the same device.</p>
+<button class="primary" id="start">START MATCH ⚽</button>
+</section>
+<section id="game" class="card hidden">
+<div class="row"><span class="pill" id="turn">Player 1</span><span class="pill" id="progress">Question 1/5</span><span class="pill" id="score">0 points</span></div>
+<p class="small" id="categoryLabel"></p><h2 id="question"></h2><div id="answers"></div>
+<p id="feedback" aria-live="polite"></p><button class="primary hidden" id="next">NEXT</button>
+</section>
+<section id="results" class="card hidden"><h2>🏁 Full-time!</h2><div class="winner" id="winner"></div><div id="finalScores"></div><button class="primary" id="again">PLAY AGAIN</button></section>
+<footer>KURA Football Quiz • Play fair. Know your football.</footer>
+</main>
+<script>
+const bank = [
+["Premier League","Which club is known as the Gunners? ",["Arsenal","Chelsea","Everton","Newcastle United"],0],
+["Premier League","Which team plays its home matches at Anfield?",["Manchester City","Liverpool","Tottenham","West Ham"],1],
+["Premier League","What is the name of Manchester United's home stadium?",["Etihad Stadium","Stamford Bridge","Old Trafford","Emirates Stadium"],2],
+["Premier League","Which club's nickname is the Citizens?",["Leicester City","Manchester City","Aston Villa","Fulham"],1],
+["Premier League","Which London club plays at Stamford Bridge?",["Chelsea","Arsenal","Brentford","Crystal Palace"],0],
+["Premier League","Which team won the 2015–16 Premier League title?",["Liverpool","Leicester City","Chelsea","Tottenham"],1],
+["Premier League","Which club is nicknamed the Magpies?",["Newcastle United","Brighton","Wolves","Burnley"],0],
+["Premier League","Which team plays at the Tottenham Hotspur Stadium?",["West Ham","Tottenham Hotspur","Arsenal","Fulham"],1],
+["Premier League","What colour are Liverpool's traditional home shirts?",["Blue","Red","White","Yellow"],1],
+["Premier League","Which club is associated with the nickname Toffees?",["Everton","Bournemouth","Southampton","Leeds United"],0],
+["Premier League","Which club plays its home games at the Emirates Stadium?",["Arsenal","Chelsea","Liverpool","Manchester United"],0],
+["Premier League","Which team is nicknamed the Seagulls?",["Brighton & Hove Albion","Brentford","Wolves","Nottingham Forest"],0],
+["Premier League","Which club is based in Birmingham?",["Aston Villa","Fulham","West Ham","Brighton"],0],
+["Premier League","Which club's nickname is the Hammers?",["West Ham United","Newcastle","Everton","Leicester"],0],
+["Premier League","Which team is nicknamed the Bees?",["Brentford","Burnley","Bournemouth","Crystal Palace"],0],
+["Champions League","Which club has won the most European Cup/Champions League titles?",["AC Milan","Real Madrid","Bayern Munich","Barcelona"],1],
+["Champions League","What does UEFA stand for?",["Union of European Football Associations","United European Football Alliance","Universal European Football Association","Union of Elite Football Athletes"],0],
+["Champions League","Which club won the 1999 Champions League final?",["Bayern Munich","Manchester United","Juventus","Barcelona"],1],
+["Champions League","Which city hosted the 2023 Champions League final?",["Istanbul","Paris","London","Rome"],0],
+["Champions League","Which club is known as Los Blancos?",["Barcelona","Real Madrid","Atletico Madrid","Sevilla"],1],
+["Champions League","Which Italian club is nicknamed the Rossoneri?",["Inter Milan","Juventus","AC Milan","Napoli"],2],
+["Champions League","Which club plays at the Allianz Arena?",["Borussia Dortmund","Bayern Munich","RB Leipzig","Schalke"],1],
+["Champions League","Which club is based at the Parc des Princes?",["Marseille","Lyon","Paris Saint-Germain","Monaco"],2],
+["Champions League","Which country is Ajax from?",["Belgium","Netherlands","Portugal","Germany"],1],
+["Champions League","Which club is nicknamed the Old Lady?",["Juventus","Roma","Inter Milan","Lazio"],0],
+["World Cup","Which country won the 2022 FIFA World Cup?",["France","Argentina","Brazil","Croatia"],1],
+["World Cup","Which country hosted the 2010 FIFA World Cup?",["Germany","South Africa","Brazil","Russia"],1],
+["World Cup","Which nation has won the men's World Cup the most times?",["Germany","Italy","Argentina","Brazil"],3],
+["World Cup","What is the World Cup trophy commonly called?",["The Golden Boot","FIFA World Cup Trophy","The Silver Cup","The Champions Trophy"],1],
+["World Cup","Which country won the 2018 men's World Cup?",["Croatia","France","Belgium","England"],1],
+["World Cup","Which country hosted the 2014 men's World Cup?",["Brazil","Japan","Qatar","Mexico"],0],
+["World Cup","Which African country first reached the men's World Cup quarter-finals?",["Ghana","Senegal","Cameroon","Morocco"],2],
+["World Cup","Which country did Argentina beat in the 2022 final?",["Germany","France","Netherlands","Croatia"],1],
+["World Cup","How often is the men's FIFA World Cup normally held?",["Every 2 years","Every 3 years","Every 4 years","Every 5 years"],2],
+["World Cup","Which country won the 2006 men's World Cup?",["Italy","France","Brazil","Germany"],0],
+["Players","Which player is famously known as CR7?",["Lionel Messi","Cristiano Ronaldo","Neymar","Kylian Mbappé"],1],
+["Players","Lionel Messi is from which country?",["Spain","Portugal","Argentina","Uruguay"],2],
+["Players","Which position does a goalkeeper mainly play?",["Defence","Goal","Midfield","Attack"],1],
+["Players","Which player is nicknamed the Egyptian King?",["Mohamed Salah","Sadio Mané","Riyad Mahrez","Didier Drogba"],0],
+["Players","Kylian Mbappé is from which country?",["Belgium","France","Brazil","Senegal"],1],
+["Players","Which former Brazil star was nicknamed O Rei?",["Ronaldinho","Ronaldo Nazário","Pelé","Kaká"],2],
+["Players","Which player is known for the famous 'Siuuu' celebration?",["Erling Haaland","Cristiano Ronaldo","Jude Bellingham","Vinícius Júnior"],1],
+["Players","Erling Haaland represents which country internationally?",["Sweden","Denmark","Norway","Finland"],2],
+["Players","Which player won the 2022 men's FIFA World Cup Golden Ball?",["Kylian Mbappé","Lionel Messi","Luka Modrić","Emiliano Martínez"],1],
+["Players","What is the usual maximum number of players on the field for one team?",["9","10","11","12"],2],
+["Clubs","Which club is based in Barcelona?",["Real Madrid","Barcelona","Valencia","Villarreal"],1],
+["Clubs","Which German club is based in Munich?",["Bayern Munich","RB Leipzig","Bayer Leverkusen","Hamburg"],0],
+["Clubs","Which club is nicknamed the Red Devils?",["Liverpool","Manchester United","Arsenal","Chelsea"],1],
+["Clubs","Which Portuguese club plays at Estádio da Luz?",["Porto","Sporting CP","Benfica","Braga"],2],
+["Clubs","Which club is based in Turin?",["AC Milan","Juventus","Napoli","Fiorentina"],1],
+["Clubs","Which club's home ground is Signal Iduna Park?",["Bayern Munich","Borussia Dortmund","Ajax","PSV"],1],
+["Clubs","Which club is nicknamed the Blues and plays in west London?",["Chelsea","Arsenal","Liverpool","Everton"],0],
+["Clubs","Which Spanish club is based in Seville?",["Real Sociedad","Sevilla","Getafe","Girona"],1],
+["Clubs","Which club is associated with the nickname Nerazzurri?",["AC Milan","Inter Milan","Juventus","Roma"],1],
+["Clubs","Which club plays at the Santiago Bernabéu?",["Atletico Madrid","Real Madrid","Barcelona","Valencia"],1],
+["International Football","Which country does the national team nickname the Black Stars represent?",["Nigeria","Ghana","Cameroon","Kenya"],1],
+["International Football","Which country is known as the Super Eagles?",["Nigeria","Senegal","Egypt","Morocco"],0],
+["International Football","Which country won AFCON 2023, played in 2024?",["Nigeria","Egypt","Ivory Coast","South Africa"],2],
+["International Football","Which country does the national team nickname Atlas Lions represent?",["Algeria","Morocco","Tunisia","Egypt"],1],
+["International Football","Which country is home to the national team known as the Harambee Stars?",["Uganda","Tanzania","Kenya","Rwanda"],2],
+["International Football","Which country is nicknamed the Cranes in football?",["Uganda","Ghana","Zambia","Angola"],0],
+["International Football","Which country won the 2021 Africa Cup of Nations, played in 2022?",["Senegal","Egypt","Cameroon","Algeria"],0],
+["International Football","Which country does the national team nickname the Pharaohs represent?",["Morocco","Egypt","Sudan","Libya"],1],
+["International Football","Which country won the 2024 Copa América?",["Colombia","Brazil","Argentina","Uruguay"],2],
+["International Football","Which country won UEFA Euro 2024?",["England","Spain","France","Germany"],1],
+["International Football","Which country is the national team called La Albiceleste?",["Argentina","Chile","Peru","Paraguay"],0],
+["International Football","Which country is represented by the nickname the Three Lions?",["Scotland","Wales","England","Ireland"],2],
+["Players","Which English midfielder is known for the nickname 'Bellingham' and plays for Real Madrid?",["Jude Bellingham","Phil Foden","Declan Rice","Cole Palmer"],0],
+["Players","Which country does Sadio Mané represent?",["Ghana","Senegal","Mali","Guinea"],1],
+["Clubs","Which French club is based in Marseille?",["Monaco","Lille","Olympique de Marseille","Nice"],2],
+["Clubs","Which club is nicknamed the Giallorossi?",["Roma","Napoli","Lazio","Atalanta"],0],
+["Premier League","Which club is based at Villa Park?",["Aston Villa","Everton","Fulham","Wolves"],0],
+["Premier League","Which club is nicknamed the Cherries?",["Bournemouth","Brentford","Brighton","Burnley"],0],
+["World Cup","Which country hosted the first men's FIFA World Cup in 1930?",["Italy","Uruguay","Brazil","France"],1],
+["World Cup","Which country won the 1998 men's World Cup?",["Brazil","France","Germany","Italy"],1],
+["Champions League","Which club came back from 3–0 down at half-time to win the 2005 final?",["Liverpool","AC Milan","Chelsea","Barcelona"],0],
+["International Football","Which country won the 2023 FIFA Women's World Cup?",["England","Spain","Sweden","Australia"],1],
+["Players","Which goalkeeper is famous for playing for Italy and winning the 2006 World Cup?",["Iker Casillas","Gianluigi Buffon","Manuel Neuer","Petr Čech"],1],
+["Clubs","Which club is nicknamed the Gunners?",["Arsenal","Chelsea","Tottenham","West Ham"],0]
+];
+const $=id=>document.getElementById(id);let roster=[],scores=[],round=[],turn=0,qIndex=0,answered=false;
+function nameInputs(){let n=+$('players').value;$('names').innerHTML='';for(let i=0;i<n;i++){let l=document.createElement('label');l.textContent='Player '+(i+1)+' name';let inp=document.createElement('input');inp.id='pname'+i;inp.maxLength=18;inp.placeholder='Player '+(i+1);$('names').append(l,inp)}}
+$('players').addEventListener('change',nameInputs);nameInputs();
+function start(){let n=+$('players').value;roster=Array.from({length:n},(_,i)=>$('pname'+i).value.trim()||'Player '+(i+1));scores=roster.map(()=>0);let cat=$('category').value;let pool=bank.filter(q=>cat==='Mixed'||q[0]===cat);round=[];let count=+$('count').value;for(let i=0;i<count;i++)round.push(pool[i%pool.length]);round.sort(()=>Math.random()-.5);turn=0;qIndex=0;$('setup').classList.add('hidden');$('results').classList.add('hidden');$('game').classList.remove('hidden');showQuestion()}
+function showQuestion(){answered=false;let q=round[qIndex];$('turn').textContent=roster[turn]+"'s turn";$('progress').textContent='Question '+(qIndex+1)+'/'+round.length;$('score').textContent=scores[turn]+' points';$('categoryLabel').textContent=q[0];$('question').textContent=q[1];$('feedback').textContent='';$('next').classList.add('hidden');$('answers').innerHTML='';q[2].forEach((a,i)=>{let b=document.createElement('button');b.className='option';b.textContent=String.fromCharCode(65+i)+'. '+a;b.onclick=()=>choose(i,b);$('answers').append(b)})}
+function choose(i,btn){if(answered)return;answered=true;let q=round[qIndex];[...$('answers').children].forEach((b,j)=>{b.disabled=true;if(j===q[3])b.classList.add('correct');else if(j===i)b.classList.add('wrong')});if(i===q[3]){scores[turn]++;$('feedback').textContent='✅ Correct! +1 point';$('feedback').style.color='var(--green)'}else{$('feedback').textContent='❌ Not quite. Correct answer: '+q[2][q[3]];$('feedback').style.color='var(--gold)'}$('score').textContent=scores[turn]+' points';$('next').textContent=qIndex===round.length-1?'SEE RESULTS':'NEXT PLAYER';$('next').classList.remove('hidden')}
+function next(){if(qIndex<round.length-1){qIndex++;turn=(turn+1)%roster.length;showQuestion()}else finish()}
+function finish(){$('game').classList.add('hidden');$('results').classList.remove('hidden');let high=Math.max(...scores),winners=roster.filter((_,i)=>scores[i]===high);$('winner').textContent=winners.length===1?'🏆 '+winners[0]+' wins!':'🏆 It is a tie!';$('finalScores').innerHTML=roster.map((p,i)=>'<div class="scoreline"><strong>'+escapeHtml(p)+'</strong><span>'+scores[i]+' points</span></div>').join('')}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('start').onclick=start;$('next').onclick=next;$('again').onclick=()=>{$('results').classList.add('hidden');$('setup').classList.remove('hidden')};
+</script></body></html>
